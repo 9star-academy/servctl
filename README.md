@@ -1,12 +1,8 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/logo-light.svg">
-  <img src="docs/assets/readme/logo-light.svg" alt="servctl" width="324" height="90">
-</picture>
+<img src="docs/assets/readme/hero-banner.svg" alt="servctl — 一条命令，将已有程序注册为 systemd 服务" width="100%">
 
-<p>一条命令，将已有程序注册为 systemd 服务</p>
+<p><strong>一条命令，将已有程序注册为 systemd 常驻服务</strong></p>
 
 <p>
   <img src="docs/assets/readme/go.svg" alt="Go 1.24+" width="90" height="28">
@@ -19,10 +15,12 @@
   <a href="#一键安装">一键安装</a> ·
   <a href="#部署应用服务">部署示例</a> ·
   <a href="#日常管理">日常管理</a> ·
-  <a href="#开发和验证">开发验证</a>
+  <a href="#环境变量增量管理">环境变量</a> ·
+  <a href="#开发和验证">开发验证</a> ·
+  <a href="#九星学院运维套件">九星套件</a>
 </p>
 
-<p>自动启动 · 开机自启 · 异常恢复 · journald 日志</p>
+<p>自动启动 · 开机自启 · 持久化健康探活 · 环境变量增量管理 · 内存配额对比 · journald 日志</p>
 
 </div>
 
@@ -161,7 +159,7 @@ sudo servctl install myapp \
 - `--after`：追加启动顺序依赖（如 `postgresql.service`、`redis.service`），可重复指定。
 - `--no-enable` / `--no-start`：按需跳过开机自启或跳过立即启动。
 - `--replace`：原地更新已有的 servctl 托管服务（先 `systemd-analyze verify`，原子替换并重启；若启动或就绪检查失败则自动恢复原 unit 配置并重启原服务）。拒绝覆盖非 servctl 托管的系统服务。
-- `--wait-port PORT` / `--health-url URL` / `--ready-timeout DUR`（默认 `15s`）：在确认进程 `active` 后继续等待本机 TCP 端口监听或 HTTP(S) 返回 `2xx`，`install` 与 `start`/`restart` 均支持。
+- `--wait-port PORT` / `--health-url URL` / `--ready-timeout DUR`（默认 `15s`）：在确认进程 `active` 后继续等待本机 TCP 端口监听或 HTTP(S) 返回 `2xx`。安装时配置的就绪检查会自动记录在 unit 头部注释中，后续执行 `sudo servctl restart <服务名>` 或 `start` 时会自动复跑探活（也可临时传新参数覆盖）。
 
 原地更新已有托管服务并附带健康检查示例：
 
@@ -176,19 +174,38 @@ sudo servctl install myapp --replace \
   --ready-timeout 20s
 ```
 
+### 环境变量增量管理
+
+修改已托管服务的内联环境变量时，无需重敲整条 `install --replace` 命令，可直接增量操作：
+
+```bash
+# 查看当前内联环境变量
+servctl env list myapp
+
+# 新增或覆盖环境变量（校验通过后原子更新，运行中的服务自动重启并复跑探活）
+sudo servctl env set myapp GIN_MODE=release PORT=8200
+
+# 删除指定环境变量
+sudo servctl env unset myapp DEBUG
+```
+
 ## 日常管理
+
+在 Linux 交互式终端直接运行 `sudo servctl`（不带参数）可打开中文编号菜单，按编号点选托管服务执行重启、查日志、改环境变量或卸载；脚本与管道场景仍可使用下列子命令：
 
 | 操作 | 命令 |
 | --- | --- |
+| 打开交互式中文菜单 | `sudo servctl` |
 | 列出所有托管服务 | `servctl list`（支持 `--json`、`--all`、`--failed`） |
+| 增量管理环境变量 | `servctl env list\|set\|unset myapp [...]` |
 | 查看服务配置 | `servctl show myapp` |
 | 查看状态 | `servctl status myapp` |
 | 查看最近 50 行日志 | `sudo servctl logs myapp` |
 | 持续查看日志，Ctrl-C 退出 | `sudo servctl logs myapp -f`（或 `--follow`） |
 | 按行数、时间或级别过滤日志 | `sudo servctl logs myapp -n 200 --since "1 hour ago" --level err` |
-| 重启服务 | `sudo servctl restart myapp`（可选 `--wait-port` / `--health-url`） |
+| 重启服务 | `sudo servctl restart myapp`（自动复跑已保存探活，或传 `--wait-port` / `--health-url`） |
 | 停止服务 | `sudo servctl stop myapp` |
-| 启动服务 | `sudo servctl start myapp`（可选 `--wait-port` / `--health-url`） |
+| 启动服务 | `sudo servctl start myapp`（自动复跑已保存探活，或传 `--wait-port` / `--health-url`） |
 | 开启 / 关闭开机自启 | `sudo servctl enable myapp` / `sudo servctl disable myapp` |
 | 卸载服务 | `sudo servctl uninstall myapp` |
 
@@ -232,7 +249,7 @@ servctl list --json         # 输出 JSON（适合脚本/监控采集）
 
 ```text
 NAME        STATE     AUTOSTART  PID    UPTIME  RESTARTS  USER    MEM
-myapp       active    enabled    24817  3d4h    0         ubuntu  84.0MiB
+myapp       active    enabled    24817  3d4h    0         ubuntu  84.0MiB/256M
 myapp-test  failed    enabled    -      -       5         deploy  -
 worker      inactive  disabled   -      -       0         ubuntu  -
 ```
@@ -245,7 +262,7 @@ worker      inactive  disabled   -      -       0         ubuntu  -
 - `UPTIME` 为本次进入 `active` 后的时长，例如 `42s` 或 `3d4h`。停止或失败时显示 `-`。
 - `RESTARTS` 为 systemd 当前记录的自动重启次数。计数可能重置，无值时显示 `-`。
 - `USER` 为服务配置的运行账号。无值时显示 `-`。
-- `MEM` 为整个服务（含子进程）当前占用的内存。没有可用统计时显示 `-`。
+- `MEM` 为整个服务（含子进程）当前占用的内存；若配置了 `--memory-max`，会自动显示为 `当前/上限`（如 `84.0MiB/256M`），JSON 输出中同步附带 `memory_max` 字段。没有可用统计时显示 `-`。
 - 没有托管服务时显示“暂无 servctl 创建的服务。”；支持 `--json`（输出结构化 JSON，适合脚本和监控采集）、`--all`（包含系统内非 servctl 托管的服务）以及 `--failed`（仅筛选 `failed` 状态服务）。在交互式终端中按状态自动高亮着色，管道输出或设置 `NO_COLOR=1` 时自动关闭。读取目录、文件或查询状态失败时返回非零退出码。此命令只查询，不启动、停止或修改服务。
 
 ## 开发和验证
@@ -301,6 +318,15 @@ checksums.txt
 版本由 tag 注入 `servctl --version`。发布流程会将正式版本设为 latest，并在发布后使用真实下载的安装脚本和 Release 包验证全新安装、从 `v0.1.0` 更新、`list` 可用性，以及更新前后测试服务的配置和进程 PID 保持不变。检查使用临时安装目录和独立命名的测试服务，完成后清理。
 
 只有 Release 和发布后验证都通过，才算完成发布。失败时先查看 Actions 日志；Release 可能已经存在，需要同时确认资产和安装验证结果。
+
+## 九星学院运维套件
+
+| 工具 | 职责 | 核心特点 |
+| --- | --- | --- |
+| [ShellReady](https://github.com/9star-academy/ShellReady) | 新机终端与 BBR | 一条命令配好 Zsh、Starship、Atuin、zoxide、trzsz 与 BBR |
+| **servctl**（当前） | 常驻服务托管 | systemd service、原子回滚、持久化健康探活、环境变量增量管理 |
+| [bakctl](https://github.com/9star-academy/bakctl) | 加密冷备与恢复 | 文件 / SQLite / PostgreSQL、AES-256-GCM、本地 / S3 / R2、试恢复校验 |
+| [cronctl](https://github.com/9star-academy/cronctl) | 定时调度与告警 | systemd timer、同环境试跑、7 次节拍趋势、Bark / TG / 飞书 / 钉钉推送 |
 
 ## 开源协议
 
