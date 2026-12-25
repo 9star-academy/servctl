@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="100%" role="img" aria-label="servctl · 终端实机示例">
+  <rect x="0.5" y="0.5" width="959" height="389" rx="10" fill="#14171c" stroke="#262e3a"/>
+  <line x1="1" y1="36" x2="959" y2="36" stroke="#262e3a" stroke-width="1"/>
+  <g font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'PingFang SC', monospace">
+    <text x="24" y="23" font-size="12" fill="#8b949e">servctl · 终端实机示例</text>
+    <text x="936" y="23" font-size="11.5" fill="#6e7681" text-anchor="end">list · env · logs</text>
+    <text x="28" y="66" font-size="13.5" fill="#758496">$ <tspan fill="#e6ebf2">servctl list</tspan></text>
+    <text x="28" y="96" font-size="12.5" fill="#758496">NAME            STATE     AUTOSTART   PID      UPTIME   RESTARTS  USER     MEM</text>
+    <line x1="28" y1="106" x2="932" y2="106" stroke="#252d38" stroke-width="1"/>
+    <rect x="20" y="114" width="920" height="26" rx="3" fill="#1f2833"/>
+    <text x="28" y="132" font-size="13" fill="#ffffff" font-weight="700">myapp</text><text x="156" y="132" font-size="13" fill="#6cc293">active</text><text x="236" y="132" font-size="13" fill="#e6ebf2">enabled</text><text x="332" y="132" font-size="13" fill="#e6ebf2">18422</text><text x="404" y="132" font-size="13" fill="#e6ebf2">14d3h</text><text x="476" y="132" font-size="13" fill="#e6ebf2">0</text><text x="556" y="132" font-size="13" fill="#e6ebf2">ubuntu</text><text x="628" y="132" font-size="13" fill="#5fa8e8">68.0MiB/256M</text>
+    <text x="28" y="158" font-size="13" fill="#e6ebf2">api-gateway</text><text x="156" y="158" font-size="13" fill="#6cc293">active</text><text x="236" y="158" font-size="13" fill="#e6ebf2">enabled</text><text x="332" y="158" font-size="13" fill="#e6ebf2">9412</text><text x="404" y="158" font-size="13" fill="#e6ebf2">42d8h</text><text x="476" y="158" font-size="13" fill="#e6ebf2">0</text><text x="556" y="158" font-size="13" fill="#e6ebf2">ubuntu</text><text x="628" y="158" font-size="13" fill="#e6ebf2">318.2MiB/512M</text>
+    <text x="28" y="184" font-size="13" fill="#e6ebf2">worker</text><text x="156" y="184" font-size="13" fill="#df6c75">failed</text><text x="236" y="184" font-size="13" fill="#e6ebf2">enabled</text><text x="332" y="184" font-size="13" fill="#758496">-</text><text x="404" y="184" font-size="13" fill="#758496">-</text><text x="476" y="184" font-size="13" fill="#df6c75">5</text><text x="556" y="184" font-size="13" fill="#e6ebf2">deploy</text><text x="628" y="184" font-size="13" fill="#758496">-</text>
+    <line x1="28" y1="208" x2="932" y2="208" stroke="#252d38" stroke-width="1"/>
+    <text x="28" y="236" font-size="13.5" fill="#758496">$ <tspan fill="#e6ebf2">sudo servctl env set myapp GIN_MODE=release PORT=8200</tspan></text>
+    <text x="28" y="262" font-size="13" fill="#6cc293">✓ <tspan fill="#e6ebf2">myapp: 环境变量已更新并重启生效（已复跑保存的就绪探活 HTTP 200）</tspan></text>
+    <text x="28" y="298" font-size="13.5" fill="#758496">$ <tspan fill="#e6ebf2">servctl logs worker -n 3</tspan></text>
+    <text x="28" y="324" font-size="12.8" fill="#758496">20:19:01 <tspan fill="#5fa8e8">INFO</tspan>  <tspan fill="#e6ebf2">connecting redis://127.0.0.1:6379</tspan></text>
+    <text x="28" y="346" font-size="12.8" fill="#758496">20:19:04 <tspan fill="#ddb368">WARN</tspan>  <tspan fill="#e6ebf2">retry 3/3 failed: connection refused</tspan></text>
+    <text x="28" y="368" font-size="12.8" fill="#758496">20:19:05 <tspan fill="#df6c75">ERR </tspan>  <tspan fill="#e6ebf2">fatal exit(1): redis unavailable</tspan></text>
+  </g>
+</svg>
