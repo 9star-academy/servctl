@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>servctl — 双轨常驻</title>
+  <path d="M46 21 C46 13.5 39.5 10 31.5 10 C22.5 10 17 15 17 21.5 C17 28.5 23.5 30.8 32 32.5 C40.5 34.2 47 36.8 47 43.5 C47 50 40.5 54 32 54 C23.5 54 18 50.5 18 43.5" stroke="#5fa8e8" stroke-width="5" stroke-linecap="round"/>
+  <path d="M11 32 H21 M43 32 H53" stroke="#e6ebf2" stroke-width="4.4" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="3.4" fill="#e6ebf2"/>
+</svg>

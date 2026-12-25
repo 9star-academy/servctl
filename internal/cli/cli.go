@@ -15,6 +15,7 @@ import (
 
 	"github.com/9star-academy/servctl/internal/selfupdate"
 	"github.com/9star-academy/servctl/internal/systemd"
+	"github.com/9star-academy/servctl/internal/ui"
 )
 
 const help = `servctl — 一条命令注册 systemd 服务
@@ -88,6 +89,7 @@ type Backend interface {
 
 type App struct {
 	Backend            Backend
+	In                 io.Reader
 	Out, Err           io.Writer
 	Version, GOOS, Cwd string
 	EUID               int
@@ -107,7 +109,7 @@ func New(version string, out, errOut io.Writer) (*App, error) {
 		return nil, err
 	}
 	return &App{
-		Backend: systemd.NewManager(out, errOut), Out: out, Err: errOut,
+		Backend: systemd.NewManager(out, errOut), In: os.Stdin, Out: out, Err: errOut,
 		Version: version, GOOS: runtime.GOOS, EUID: os.Geteuid(), Cwd: cwd,
 		CheckSystem: checkSystem, update: selfupdate.Run,
 	}, nil
@@ -149,7 +151,14 @@ func (a *App) Run(ctx context.Context, args []string) int {
 }
 
 func (a *App) run(ctx context.Context, args []string) error {
-	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" || args[0] == "help" {
+	if len(args) == 0 {
+		if a.GOOS == "linux" && ui.IsTTY(a.In) && ui.IsTTY(a.Out) {
+			return a.runInteractiveMenu(ctx)
+		}
+		fmt.Fprint(a.Out, help)
+		return nil
+	}
+	if args[0] == "--help" || args[0] == "-h" || args[0] == "help" {
 		fmt.Fprint(a.Out, help)
 		return nil
 	}

@@ -137,7 +137,11 @@ func TestColorizeListOutput(t *testing.T) {
 		{Name: "idle", State: "inactive"},
 	}
 	colored := colorizeListOutput(table, items)
-	for _, want := range []string{"\x1b[32mactive\x1b[0m", "\x1b[31mfailed\x1b[0m", "\x1b[2minactive\x1b[0m"} {
+	for _, want := range []string{
+		"\x1b[38;2;108;194;147mactive\x1b[0m",
+		"\x1b[38;2;223;108;117mfailed\x1b[0m",
+		"\x1b[38;2;111;125;143minactive\x1b[0m",
+	} {
 		if !strings.Contains(colored, want) {
 			t.Fatalf("missing %q in %q", want, colored)
 		}

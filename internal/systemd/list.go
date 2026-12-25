@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"text/tabwriter"
+
+	"github.com/9star-academy/servctl/internal/ui"
 )
 
 type ListOptions struct {
@@ -175,43 +177,39 @@ func (m *Manager) List(ctx context.Context, opts ListOptions) error {
 		return err
 	}
 	rendered := buf.String()
-	if shouldColorize(m.Out) {
-		rendered = colorizeListOutput(rendered, items)
+	if p := ui.ForWriter(m.Out); p.Enabled {
+		rendered = colorizeListOutputWith(rendered, items, p)
 	}
 	_, err = io.WriteString(m.Out, rendered)
 	return err
 }
 
-func shouldColorize(w io.Writer) bool {
-	if os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
-		return false
-	}
-	f, ok := w.(*os.File)
-	if !ok {
-		return false
-	}
-	info, err := f.Stat()
-	if err != nil {
-		return false
-	}
-	return info.Mode()&os.ModeCharDevice != 0
+func colorizeState(state string) string {
+	return colorizeStateWith(state, ui.Choose(true, "xterm-256color", "truecolor", false))
 }
 
-func colorizeState(state string) string {
+func colorizeStateWith(state string, p ui.Palette) string {
 	switch state {
 	case "active":
-		return "\x1b[32m" + state + "\x1b[0m"
+		return p.Paint(state, p.OK)
 	case "failed":
-		return "\x1b[31m" + state + "\x1b[0m"
+		return p.Paint(state, p.Err)
 	case "inactive":
-		return "\x1b[2m" + state + "\x1b[0m"
+		return p.Paint(state, p.Dim)
 	default:
-		return "\x1b[33m" + state + "\x1b[0m"
+		return p.Paint(state, p.Warn)
 	}
 }
 
 func colorizeListOutput(table string, items []ServiceSummary) string {
+	return colorizeListOutputWith(table, items, ui.Choose(true, "xterm-256color", "truecolor", false))
+}
+
+func colorizeListOutputWith(table string, items []ServiceSummary, p ui.Palette) string {
 	lines := strings.Split(table, "\n")
+	if len(lines) > 0 && lines[0] != "" {
+		lines[0] = p.Paint(lines[0], p.Dim)
+	}
 	for i, it := range items {
 		rowIdx := i + 1
 		if rowIdx >= len(lines) {
@@ -223,7 +221,7 @@ func colorizeListOutput(table string, items []ServiceSummary) string {
 		}
 		prefix := line[:len(it.Name)]
 		rest := line[len(it.Name):]
-		lines[rowIdx] = prefix + strings.Replace(rest, it.State, colorizeState(it.State), 1)
+		lines[rowIdx] = prefix + strings.Replace(rest, it.State, colorizeStateWith(it.State, p), 1)
 	}
 	return strings.Join(lines, "\n")
 }
