@@ -362,10 +362,17 @@ func (m *Manager) Action(ctx context.Context, action, name string, ready ReadyCh
 		if action == "start" || action == "restart" {
 			// The active-state check applies to the long-running units servctl creates.
 			// Other units can finish successfully without staying active (e.g. oneshot).
-			if _, err := m.managedPath(base); err == nil {
+			if unitPath, err := m.managedPath(base); err == nil {
 				if err := m.checkRunning(ctx, unit, false); err != nil {
 					m.diagnostics(unit)
 					return err
+				}
+				if !ready.Enabled() {
+					if data, rerr := os.ReadFile(unitPath); rerr == nil {
+						if saved := ParseSavedReadyCheck(data); saved.Enabled() {
+							ready = saved
+						}
+					}
 				}
 			}
 			if err := m.waitReady(ctx, ready); err != nil {

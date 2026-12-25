@@ -34,15 +34,16 @@ type ServiceSummary struct {
 	Restarts  string `json:"restarts"`
 	User      string `json:"user"`
 	Memory    string `json:"memory"`
+	MemoryMax string `json:"memory_max,omitempty"`
 	Managed   bool   `json:"managed"`
 }
 
-func (m *Manager) managedSet() (map[string]bool, error) {
+func (m *Manager) managedSet() (map[string]string, error) {
 	entries, err := os.ReadDir(m.UnitDir)
 	if err != nil {
 		return nil, fmt.Errorf("读取服务目录: %w", err)
 	}
-	managed := map[string]bool{}
+	managed := map[string]string{}
 	for _, entry := range entries {
 		if !entry.Type().IsRegular() || !strings.HasSuffix(entry.Name(), ".service") {
 			continue
@@ -60,7 +61,7 @@ func (m *Manager) managedSet() (map[string]bool, error) {
 			return nil, fmt.Errorf("读取服务文件 %s: %w", path, err)
 		}
 		if strings.HasPrefix(string(data), Marker) {
-			managed[entry.Name()] = true
+			managed[entry.Name()] = ParseMemoryMax(data)
 		}
 	}
 	return managed, nil
@@ -134,6 +135,7 @@ func (m *Manager) List(ctx context.Context, opts ListOptions) error {
 			if state == "active" {
 				uptime = formatListUptime(values["ActiveEnterTimestampMonotonic"], now)
 			}
+			memMax, isManaged := managed[unit]
 			items = append(items, ServiceSummary{
 				Name:      name,
 				State:     state,
@@ -143,7 +145,8 @@ func (m *Manager) List(ctx context.Context, opts ListOptions) error {
 				Restarts:  cmp.Or(values["NRestarts"], "-"),
 				User:      cmp.Or(values["User"], "-"),
 				Memory:    formatListMemory(values["MemoryCurrent"]),
-				Managed:   managed[unit],
+				MemoryMax: memMax,
+				Managed:   isManaged,
 			})
 		}
 	}
@@ -168,8 +171,12 @@ func (m *Manager) List(ctx context.Context, opts ListOptions) error {
 		return err
 	}
 	for _, it := range items {
+		memDisplay := it.Memory
+		if it.MemoryMax != "" && it.Memory != "-" {
+			memDisplay = it.Memory + "/" + it.MemoryMax
+		}
 		if _, err := fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
-			it.Name, it.State, it.Autostart, it.PID, it.Uptime, it.Restarts, it.User, it.Memory); err != nil {
+			it.Name, it.State, it.Autostart, it.PID, it.Uptime, it.Restarts, it.User, memDisplay); err != nil {
 			return err
 		}
 	}

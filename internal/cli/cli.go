@@ -24,6 +24,7 @@ const help = `servctl — 一条命令注册 systemd 服务
   servctl install NAME --exec PATH --user USER [选项...] [-- ARG...]
   servctl start|restart UNIT [--health-url URL] [--wait-port PORT] [--ready-timeout DUR]
   servctl stop|status|show|enable|disable UNIT
+  servctl env list|set|unset NAME [KEY=VAL|KEY ...]
   servctl logs UNIT [-f|--follow] [-n|--lines N] [--since TIME] [--level LEVEL]
   servctl uninstall NAME
   servctl list [--json] [--all] [--failed]
@@ -168,13 +169,38 @@ func (a *App) run(ctx context.Context, args []string) error {
 	}
 	action := args[0]
 	switch action {
-	case "install", "start", "stop", "restart", "status", "show", "enable", "disable", "logs", "uninstall", "list", "update":
+	case "install", "start", "stop", "restart", "status", "show", "enable", "disable", "logs", "uninstall", "list", "update", "env":
 	default:
 		return fmt.Errorf("未知命令 %q，运行 servctl --help 查看用法", action)
 	}
 	if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
 		fmt.Fprint(a.Out, help)
 		return nil
+	}
+	if action == "env" {
+		if len(args) < 3 {
+			return fmt.Errorf("用法: servctl env <list|set|unset> <服务名> [KEY=VAL|KEY ...]")
+		}
+		envOp, svcName, envItems := args[1], args[2], args[3:]
+		if err := systemd.ValidateName(svcName); err != nil {
+			return err
+		}
+		if a.GOOS != "linux" {
+			return fmt.Errorf("服务管理仅支持 Linux + systemd，当前系统为 %s", a.GOOS)
+		}
+		if envOp != "list" && a.EUID != 0 {
+			return fmt.Errorf("修改环境变量需要 root 权限，请使用 sudo servctl env %s %s ...", envOp, svcName)
+		}
+		if err := a.CheckSystem("install"); err != nil {
+			return err
+		}
+		envBackend, ok := a.Backend.(interface {
+			Env(context.Context, string, string, []string) error
+		})
+		if !ok {
+			return fmt.Errorf("当前后端不支持 env 子命令")
+		}
+		return envBackend.Env(ctx, envOp, svcName, envItems)
 	}
 	if action == "update" {
 		if len(args) != 1 {

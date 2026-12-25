@@ -217,7 +217,17 @@ func (c Config) Render() ([]byte, error) {
 	// ':' disables systemd environment substitution. Percent specifiers are
 	// escaped separately. WorkingDirectory is a scalar path, not a quoted word;
 	// '/.' keeps a final backslash from becoming a unit line continuation.
-	fmt.Fprintf(&b, "%s[Unit]\n", Marker)
+	b.WriteString(Marker)
+	if c.Ready.HealthURL != "" {
+		fmt.Fprintf(&b, "# servctl-health-url=%s\n", c.Ready.HealthURL)
+	}
+	if c.Ready.WaitPort > 0 {
+		fmt.Fprintf(&b, "# servctl-wait-port=%d\n", c.Ready.WaitPort)
+	}
+	if c.Ready.Enabled() && c.Ready.Timeout > 0 {
+		fmt.Fprintf(&b, "# servctl-ready-timeout=%s\n", c.Ready.Timeout)
+	}
+	b.WriteString("[Unit]\n")
 	fmt.Fprintf(&b, "Description=%s\n", strings.ReplaceAll(desc, "%", "%%"))
 	fmt.Fprintf(&b, "After=%s\n", strings.Join(after, " "))
 	b.WriteString("StartLimitIntervalSec=60\n")
