@@ -49,7 +49,7 @@ assert_list_row() {
         process = ($4 == "-" && $5 == "-")
       }
       restarts = ($6 ~ /^[0-9]+$/ && (expected_restarts == "" || $6 == expected_restarts))
-      memory = ($8 ~ /^([0-9]+B|[0-9]+\.[0-9][KMGTPE]iB)$/ || (memory_available == 0 && $8 == "-"))
+      memory = ($8 ~ /^([0-9]+B|[0-9]+\.[0-9][KMGTPE]iB)(\/[1-9][0-9]*([KMGTPE]|%)?)?$/ || (memory_available == 0 && $8 == "-"))
       found = (NF == 8 && process && restarts && $7 == user && memory)
     }
     END { exit !(header && found) }
